@@ -1,0 +1,29 @@
+{
+  "name": "insomnia-plugin-signed-webhooks",
+  "version": "1.0.0",
+  "description": "Sends a request signed like a webhook (Standard Webhooks, Stripe, GitHub, Slack, Shopify, Svix, Imagera), or signed wrongly on purpose, to test your receiver",
+  "keywords": ["insomnia", "insomnia-plugin", "webhook", "webhooks", "standard-webhooks", "signature", "hmac", "stripe", "github", "slack", "shopify", "svix", "testing"],
+  "homepage": "https://platform.imagera.ai/docs/webhooks",
+  "repository": { "type": "git", "url": "git+https://github.com/alexadams6ix/insomnia-plugin-signed-webhooks.git" },
+  "bugs": "https://github.com/alexadams6ix/insomnia-plugin-signed-webhooks/issues",
+  "license": "MIT",
+  "author": "Imagera (https://imagera.ai/)",
+  "main": "index.js",
+  "files": ["index.js", "lib", "icon.svg", "CHANGELOG.md"],
+  "insomnia": {
+    "name": "signed-webhooks",
+    "displayName": "Signed webhooks",
+    "description": "Sends a request signed like a webhook, or signed wrongly on purpose, to test your receiver",
+    "images": { "icon": "icon.svg" },
+    "publisher": { "name": "Imagera", "icon": "https://imagera.ai/favicon.svg" },
+    "permissions": { "modules": [], "capabilities": [] }
+  },
+  "scripts": { "test": "node --test test/sign.test.js" },
+  "devDependencies": {
+    "@octokit/webhooks-methods": "^6.0.0",
+    "playwright-core": "^1.66.1",
+    "standardwebhooks": "^1.4.2",
+    "stripe": "^23.4.0",
+    "svix": "^2.11.2"
+  }
+}

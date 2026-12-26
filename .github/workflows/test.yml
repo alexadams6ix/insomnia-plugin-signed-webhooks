@@ -1,0 +1,53 @@
+name: Test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signatures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+  app:
+    name: Insomnia ${{ matrix.insomnia }} ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { insomnia: 13.5.0 }
+          - { insomnia: 13.5.0, mode: sandbox }
+          - { insomnia: 12.6.0 }
+          - { insomnia: 11.6.2 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Get Insomnia
+        run: |
+          curl -sSL --retry 4 --retry-all-errors -o "$RUNNER_TEMP/insomnia.deb" "https://github.com/Kong/insomnia/releases/download/core%40${{ matrix.insomnia }}/Insomnia.Core-${{ matrix.insomnia }}.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb "$RUNNER_TEMP/insomnia.deb" > /dev/null
+          ls -la /opt/Insomnia/insomnia
+      - name: Unpack the plugin as npm hands it out
+        run: |
+          npm pack --silent
+          mkdir "$RUNNER_TEMP/plugin"
+          tar -xzf insomnia-plugin-signed-webhooks-*.tgz -C "$RUNNER_TEMP/plugin" --strip-components=1
+      - name: Send webhooks from the app
+        timeout-minutes: 8
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1400x24" node test/in-insomnia.mjs /opt/Insomnia/insomnia "$RUNNER_TEMP/plugin" "$RUNNER_TEMP/pictures" ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.insomnia }}-${{ matrix.mode || 'plain' }}
+          path: ${{ runner.temp }}/pictures
