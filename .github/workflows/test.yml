@@ -24,8 +24,10 @@ jobs:
         include:
           - { insomnia: 13.5.0 }
           - { insomnia: 13.5.0, mode: sandbox }
-          - { insomnia: 12.6.0 }
-          - { insomnia: 11.6.2 }
+          - { insomnia: 12.6.0, mode: header }
+          - { insomnia: 12.6.0, mode: elevated }
+          - { insomnia: 11.6.2, mode: header }
+          - { insomnia: 11.6.2, mode: elevated }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

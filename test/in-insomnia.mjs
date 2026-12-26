@@ -1,5 +1,7 @@
 // Runs the plugin inside the real app: opens requests one after the other, presses Send, and lets receivers judge what arrives.
-// node test/in-insomnia.mjs <Insomnia program> <folder of the unpacked plugin> <folder for pictures> [sandbox]
+// node test/in-insomnia.mjs <Insomnia program> <folder of the unpacked plugin> <folder for pictures> [sandbox | elevated | header]
+// sandbox: with "Sandbox all plugin code" (13). elevated: with "Allow elevated access for plugins" (11 and 12), which the menu needs there.
+// header: without that, so only requests that write the header themselves.
 import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -30,8 +32,10 @@ const wishes = [];
 for (const scheme of Object.keys(RECEIVERS)) wishes.push({ name: `${scheme}-right`, scheme, wish: `${scheme} ${SECRETS[scheme]}`, taken: true });
 for (const problem of ['old', 'forged', 'changed', 'unsigned']) wishes.push({ name: `standard-${problem}`, scheme: 'standard', wish: `standard:${problem} ${SECRETS.standard}`, taken: false });
 wishes.push({ name: 'from-environment', scheme: 'standard', wish: 'standard {{ _.webhook_secret }}', taken: true });
-wishes.push({ name: 'from-menu', scheme: 'stripe', wish: `{% signedwebhook 'stripe', '${SECRETS.stripe}', '' %}`, taken: true });
-wishes.push({ name: 'from-menu-old', scheme: 'stripe', wish: `{% signedwebhook 'stripe', '${SECRETS.stripe}', 'old' %}`, taken: false });
+if (mode !== 'header') {
+	wishes.push({ name: 'from-menu', scheme: 'stripe', wish: `{% signedwebhook 'stripe', '${SECRETS.stripe}', '' %}`, taken: true });
+	wishes.push({ name: 'from-menu-old', scheme: 'stripe', wish: `{% signedwebhook 'stripe', '${SECRETS.stripe}', 'old' %}`, taken: false });
+}
 wishes.push({ name: 'form', scheme: 'slack', wish: `slack ${SECRETS.slack}`, taken: true, body: { mimeType: 'application/x-www-form-urlencoded', params: [{ name: 'text', value: "it's (100%) ~*-._! ü 你好" }, { name: 'a b', value: '1&2=3' }] } });
 
 const now = Date.now();
@@ -39,7 +43,7 @@ const doc = (id, type, parentId, more) => JSON.stringify({ _id: id, type, parent
 const data = await mkdtemp(join(tmpdir(), 'insomnia-'));
 await cp(plugin, join(data, 'plugins', 'insomnia-plugin-signed-webhooks'), { recursive: true });
 const save = (type, lines) => writeFile(join(data, `insomnia.${type}.db`), `${lines.join('\n')}\n`);
-await save('Settings', [doc('set_test', 'Settings', null, { pluginSandboxEnabled: mode === 'sandbox', enableAnalytics: false, hasPromptedAnalytics: true, updateAutomatically: false })]);
+await save('Settings', [doc('set_test', 'Settings', null, { pluginSandboxEnabled: mode === 'sandbox', pluginsAllowElevatedAccess: mode === 'elevated', enableAnalytics: false, hasPromptedAnalytics: true, updateAutomatically: false })]);
 await save('Environment', [doc('env_test', 'Environment', 'wrk_scratchpad', { name: 'Base Environment', data: { webhook_secret: SECRETS.standard }, dataPropertyOrder: null })]);
 await save('Request', wishes.map(({ name, scheme, wish, body = JSON_BODY }, i) => doc(`req_${name}`, 'Request', 'wrk_scratchpad', {
 	name, url: `http://127.0.0.1:4599/${name}/${scheme}`, method: 'POST', body, metaSortKey: i, authentication: {}, parameters: [],
@@ -72,6 +76,9 @@ try {
 	console.log('version', await app.evaluate(({ app: self }) => self.getVersion()));
 	for (const { name, scheme, taken, body } of wishes) {
 		await page.getByText(name, { exact: true }).first().click();
+		await page.getByText(`:4599/${name}/${scheme}`).first().waitFor(); // or Send would still belong to the request before
+		if (name === wishes[0].name) await page.getByRole('button', { name: 'Got it' }).click({ timeout: 3000 }).catch(() => {});
+		await page.getByRole('tab', { name: 'Headers' }).first().click();
 		await page.getByRole('button', { name: 'Send', exact: true }).first().click();
 		for (let i = 0; i < 100 && !arrived.has(name); i++) await page.waitForTimeout(100);
 		const got = arrived.get(name);
@@ -82,6 +89,7 @@ try {
 		}
 		const clean = !('x-sign-webhook' in got.headers) && !JSON.stringify(got.headers).includes(SECRETS[scheme].slice(6));
 		say(got.taken === taken && clean && (body || got.raw === JSON_BODY.text), `${name}: ${got.taken ? 'taken' : 'refused'}${clean ? '' : ', the secret went out'}`);
+		await page.getByText(got.taken ? '200 OK' : '401 Unauthorized').first().waitFor();
 		if (/right|menu/.test(name)) await look(name);
 	}
 } catch (error) {
@@ -89,7 +97,6 @@ try {
 	await look('stopped');
 	console.log((await page.locator('body').innerText().catch(() => '')).slice(0, 1500));
 }
-await app.close().catch(() => {});
-server.close();
 console.log(wrong ? `${wrong} wrong` : 'all right');
+app.process().kill('SIGKILL');
 process.exit(wrong ? 1 : 0);

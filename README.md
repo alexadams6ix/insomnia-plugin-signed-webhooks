@@ -27,7 +27,7 @@ In Insomnia open Preferences > Plugins, type `insomnia-plugin-signed-webhooks` a
 | `shopify` | Shopify | `X-Shopify-Hmac-Sha256`, `X-Shopify-Webhook-Id` |
 | `imagera` | Imagera | `Imagera-Webhook-Id`, `-Timestamp`, `-Signature`, and the three of Standard Webhooks |
 
-Keep the secret in an environment and write `standard {{ _.webhook_secret }}`. If you would rather pick from menus, press Ctrl+Space in the value of the header and choose "Signed webhook".
+Keep the secret in an environment and write `standard {{ _.webhook_secret }}`. If you would rather pick from menus, press Ctrl+Space in the value of the header and choose "Signed webhook". (Insomnia 11 and 12 allow menus of plugins only with Preferences > Plugins > "Allow elevated access for plugins". The header works without it.)
 
 ## Get it wrong on purpose
 
