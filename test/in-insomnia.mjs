@@ -90,7 +90,7 @@ try {
 		const clean = !('x-sign-webhook' in got.headers) && !JSON.stringify(got.headers).includes(SECRETS[scheme].slice(6));
 		say(got.taken === taken && clean && (body || got.raw === JSON_BODY.text), `${name}: ${got.taken ? 'taken' : 'refused'}${clean ? '' : ', the secret went out'}`);
 		await page.getByText(got.taken ? '200 OK' : '401 Unauthorized').first().waitFor();
-		if (/right|menu/.test(name)) await look(name);
+		if (/right|menu|standard/.test(name)) await look(name);
 	}
 } catch (error) {
 	say(false, String(error));

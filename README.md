@@ -17,6 +17,8 @@ In Insomnia open Preferences > Plugins, type `insomnia-plugin-signed-webhooks` a
 
 3. Press Send. The plugin takes this header out and puts the real ones in.
 
+![Two requests in Insomnia: the header "standard whsec_..." is answered with 200 OK, "standard:old whsec_..." with 401 Unauthorized](https://raw.githubusercontent.com/alexadams6ix/insomnia-plugin-signed-webhooks/main/docs/insomnia.png)
+
 | First word | Signs like | Headers your receiver gets |
 | --- | --- | --- |
 | `standard` | Standard Webhooks | `webhook-id`, `webhook-timestamp`, `webhook-signature` |
