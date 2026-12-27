@@ -4,7 +4,7 @@ You are writing a receiver for webhooks and want to try it without waiting for a
 
 ## Install
 
-In Insomnia open Preferences > Plugins, type `insomnia-plugin-signed-webhooks` and press Install.
+In Insomnia open Preferences > Plugins, type `insomnia-plugin-signed-webhooks` and press Install Plugin.
 
 ## Send a signed webhook
 
